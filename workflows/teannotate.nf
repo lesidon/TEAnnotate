@@ -6,7 +6,7 @@ include { LIBRARY_DEDUP                         } from '../subworkflows/local/li
 include { TE_EVIDENCE                           } from '../modules/local/te_evidence/main'
 include { PFAM_FETCH                            } from '../modules/local/pfam_fetch/main'
 include { HITE_LTRDETECTOR                      } from '../modules/local/hite_ltrdetector/main'
-include { CURATION                             } from '../subworkflows/local/curation/main'
+include { CURATION; tetrimmerEnabled           } from '../subworkflows/local/curation/main'
 include { MASKING                              } from '../subworkflows/local/masking/main'
 include { VISUALIZATION                        } from '../subworkflows/local/visualization/main'
 include { FINAL_LIBRARY                        } from '../modules/local/final_library/main'
@@ -138,7 +138,7 @@ workflow TEANNOTATE {
     // Pfam-A: mandatory for TEtrimmer, and the TE-domain search of TE_EVIDENCE.
     // Fetched + indexed once (cached), or --pfam_db for a local copy; a value channel
     // so the single DB broadcasts to every sample.
-    def need_pfam = !params.skip_tetrimmer || (params.evidence_gate != 'off' && params.evidence_pfam)
+    def need_pfam = tetrimmerEnabled(params) || (params.evidence_gate != 'off' && params.evidence_pfam)
     ch_pfam = Channel.value([])
     if (need_pfam) {
         if (params.pfam_db) {

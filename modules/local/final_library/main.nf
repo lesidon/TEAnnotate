@@ -1,7 +1,7 @@
 // The final TE library of a sample, i.e. the one RepeatMasker masks with, published
 // under one name whichever branch produced it: the ensemble-relabelled library, the
 // curated library when re-classification is skipped or every classifier failed, or
-// the deduplicated library under --skip_tetrimmer.
+// the gated input library when curation and re-classification are skipped.
 process FINAL_LIBRARY {
     tag "$meta.id"
     label 'process_single'

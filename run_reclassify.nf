@@ -7,17 +7,16 @@
 //              domain, another tool's support or >= 2 full-length copies; needs
 //              --genome. Tools are read from --provenance (name<TAB>tool, written by
 //              CAT_TE_LIBRARIES) or, without it, from each tool's naming scheme.
-//   always     Stage 3 CURATION: TEtrimmer (unless --skip_tetrimmer), then the
+//   always     Stage 3 CURATION: TEtrimmer (with --enable_tetrimmer), then the
 //              kingdom-aware ensemble re-classifies the Unknown fraction and
 //              ENSEMBLE_VOTE relabels it, exactly as in the full pipeline.
-// With --skip_tetrimmer this is the "no TEtrimmer" ablation.
 //
 // Usage (run from the pipeline root so nextflow.config is picked up):
 //   nextflow run run_reclassify.nf -profile singularity \
 //       --input out/<sample>/02_denovo_te/<sample>.raw_library.fa --dedup \
 //       --genome <genome.fa> --id <sample> --organism_type plant|animal|fungus \
 //       [--provenance out/<sample>/02_denovo_te/<sample>.provenance.tsv] \
-//       [--skip_tetrimmer] --outdir reclassify_out
+//       [--enable_tetrimmer] --outdir reclassify_out
 //
 // Output: <outdir>/<id>/05_classification/<id>.te_library.fa, the final library on
 // every branch (re-classified, curated, or deduplicated when steps are skipped or every
@@ -31,7 +30,7 @@ include { INPUT_CHECK   } from './modules/local/input_check/main'
 include { LIBRARY_DEDUP } from './subworkflows/local/library_dedup/main'
 include { TE_EVIDENCE   } from './modules/local/te_evidence/main'
 include { PFAM_FETCH    } from './modules/local/pfam_fetch/main'
-include { CURATION      } from './subworkflows/local/curation/main'
+include { CURATION; tetrimmerEnabled } from './subworkflows/local/curation/main'
 include { FINAL_LIBRARY } from './modules/local/final_library/main'
 include { checkLibraryIds } from './modules/local/utils/library_ids'
 include { suppliedAssets  } from './modules/local/utils/asset_key'
@@ -39,10 +38,11 @@ include { suppliedAssets  } from './modules/local/utils/asset_key'
 workflow {
 
     if (!params.input) { error "Provide --input <library.fasta>" }
-    def need_genome = !params.skip_tetrimmer || params.evidence_gate != 'off'
+    def curate = tetrimmerEnabled(params)
+    def need_genome = curate || params.evidence_gate != 'off'
     if (need_genome && !params.genome) {
         error "TEtrimmer and the evidence gate need the genome: pass --genome <genome.fa> " +
-              "(or --skip_tetrimmer --evidence_gate off)"
+              "(or disable both TEtrimmer and the evidence gate for library-only classification)"
     }
 
     def meta = [
@@ -76,7 +76,7 @@ workflow {
     }
 
     // Pfam-A for TEtrimmer and for TE_EVIDENCE's domain search (fetched once, cached)
-    def need_pfam = !params.skip_tetrimmer || (params.evidence_gate != 'off' && params.evidence_pfam)
+    def need_pfam = curate || (params.evidence_gate != 'off' && params.evidence_pfam)
     ch_pfam = Channel.value([])
     if (need_pfam) {
         if (params.pfam_db) {
@@ -103,7 +103,7 @@ workflow {
         ch_versions = ch_versions.mix(TE_EVIDENCE.out.versions)
     }
 
-    // With --skip_tetrimmer and no gate, the library stands in for the genome so the
+    // With curation and the evidence gate disabled, the library stands in for the genome so the
     // CURATION input shape is unchanged (TEtrimmer is its only consumer there).
     ch_curation_input = params.genome
         ? ch_library.join(ch_genome)

@@ -12,7 +12,7 @@ TEAnnotate is a Nextflow workflow for annotating transposable elements (TEs) in 
 | Plant | EDTA, HELIANO and HiTE |
 | Fungus | Earl Grey and HiTE |
 
-TEAnnotate combines the discovery libraries and refines clusters that mix TE classes. Libraries with at least 20,000 consensi use a both-strand MMseqs2 search with greedy assignment by default. Other libraries use CD-HIT-EST. The evidence gate uses protein domains, support from another tool, and genomic copy counts. TEtrimmer curation is optional. Domain-based relabelling and a two-step classifier vote resolve some of the remaining unknown consensi. By default the vote can assign DNA transposon and Helitron classes. RepeatMasker reports interspersed and simple repeats together. Fungal runs can also report Starfish captains and repeat-induced point mutation (RIP) signatures.
+TEAnnotate combines the discovery libraries and refines clusters that mix TE classes. Libraries with at least 20,000 consensi use a both-strand MMseqs2 search with greedy assignment by default. Other libraries use CD-HIT-EST. The evidence gate uses protein domains, support from another tool, and genomic copy counts. The default run sends the gated library directly to classification. Add `--enable_tetrimmer` to curate the library first. The curated branch checks consensus labels against their protein domains. In both branches, a two-step classifier vote assigns labels to some of the remaining unknown consensi. By default the vote can assign DNA transposon and Helitron classes. RepeatMasker reports interspersed and simple repeats together. Fungal runs can also report Starfish captains and repeat-induced point mutation (RIP) signatures.
 
 ## Requirements
 
@@ -41,19 +41,21 @@ On Slurm, use `-profile singularity,slurm`. Configure queue, resources and share
 
 | Option | Purpose |
 | --- | --- |
-| `--skip_tetrimmer` | Skip automated consensus curation |
+| `--enable_tetrimmer` | Run TEtrimmer consensus curation before classification (off by default) |
 | `--skip_reclassification` | Skip the classifier ensemble |
 | `--user_te_library <fasta>` | Include a curated consensus library with tracked provenance |
 | `--skip_masking` | Produce the library without genome masking |
 | `--skip_starfish`, `--skip_rip` | Skip either fungal report |
 | `--dedup_mmseqs_min_seqs <n>` | Change the large-library threshold. Set it to zero to use CD-HIT-EST throughout |
 
+Earlier releases ran TEtrimmer by default. To reproduce a curated run with this release, add `--enable_tetrimmer`. Existing commands and site configurations that explicitly set `skip_tetrimmer` retain their meaning: `true` skips curation and `false` enables it. This legacy setting takes precedence if both options are supplied.
+
 Parameters and defaults are defined in `nextflow.config` and `nextflow_schema.json`. Use `run_reclassify.nf` to start from an existing raw library. The entry point accepts the raw FASTA via `--input`, the assembly via `--genome`, the sample ID via `--id`, and the lineage via `--organism_type`. Supply `--dedup` to cluster a raw multi-tool library and `--provenance` to pass its tool provenance table.
 
 ## Read the outputs
 
 - `01_genome_stats/` and `02_denovo_te/` contain assembly statistics, discovery libraries and their provenance.
-- `03_library/` and `04_curation/` contain refined and gated libraries, evidence tables and curation records.
+- `03_library/` contains refined and gated libraries and evidence tables. Runs with `--enable_tetrimmer` also write curation outputs under `04_curation/`.
 - `05_classification/<sample>.te_library.fa` is the final consensus library used for masking. This stage also records classifier decisions.
 - `06_masking/` and `07_visualization/` contain the masked assembly, repeat coordinates and summary plots when enabled.
 - `pipeline_info/` contains software versions and run metadata.
@@ -64,12 +66,13 @@ The test profile uses a small bundled fungal assembly. A stub run checks workflo
 
 ```bash
 nextflow run . -profile test,singularity -stub --outdir results_stub
-nextflow run . -profile test,singularity --outdir results_test
-python3 tests/check_versions.py results_test/pipeline_info/software_versions.yml
+python3 tests/check_versions.py results_stub/pipeline_info/software_versions.yml --expect-tetrimmer off
+nextflow run . -profile test,singularity --enable_tetrimmer --outdir results_test
+python3 tests/check_versions.py results_test/pipeline_info/software_versions.yml --expect-tetrimmer on
 python -m pytest tests/unit
 ```
 
-The full run exercises the fungal route on a small input. The smoke checks
+The full run above includes TEtrimmer and exercises the fungal route on a small input. The smoke checks
 require Python 3 with PyYAML. To validate the all-route stub, run the workflow
 with the bundled samplesheet and user library, then run the output checker.
 

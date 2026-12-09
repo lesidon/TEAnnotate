@@ -30,7 +30,7 @@ md5sum zymoseptoria_tritici_chr21.fa.gz
 
 ```bash
 nextflow run . -profile test,singularity -stub --outdir results_stub   # wiring only, minutes
-nextflow run . -profile test,singularity --outdir results_test         # every tool
+nextflow run . -profile test,singularity --enable_tetrimmer --outdir results_test         # every tool
 ```
 
 The genome path in the samplesheet is relative to the samplesheet, so both commands work

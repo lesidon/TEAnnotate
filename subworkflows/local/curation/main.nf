@@ -18,6 +18,11 @@ include { NEURALTE             } from '../../../modules/local/neuralte/main'
 include { TERRIER              } from '../../../modules/local/terrier/main'
 include { ENSEMBLE_VOTE        } from '../../../modules/local/ensemble_vote/main'
 
+// Existing command lines and site configs may explicitly set skip_tetrimmer to false.
+def tetrimmerEnabled(options) {
+    return options.skip_tetrimmer == null ? options.enable_tetrimmer : !options.skip_tetrimmer
+}
+
 // Map a sample's organism_type to DeepTE's pre-trained model group (the tarball /
 // <Group>_model subdir name). Mirrors the -sp selection inside the DEEPTE module.
 def deepteGroup(organism_type) {
@@ -49,7 +54,7 @@ def runsFor(meta, tool) {
 }
 
 // Stage 3 — Curation, Classification & Masking.
-// TETRIMMER curates the deduplicated consensus library (carrying Earl Grey /
+// When enabled, TETRIMMER curates the deduplicated consensus library (carrying Earl Grey /
 // RepeatClassifier labels, with an "Unknown" fraction). That Unknown fraction is
 // re-classified by a voting ENSEMBLE of up to five models (TEclass2, DeepTE, CREATE,
 // NeuralTE, Terrier), and ENSEMBLE_VOTE assigns the class (by default a two-step
@@ -68,16 +73,14 @@ workflow CURATION {
     ch_library_genome  // channel: [ val(meta), path(dedup_library.fa), path(genome.fa) ]
     ch_evidence        // channel: [ val(meta), path(evidence.tsv) ] from TE_EVIDENCE; may be empty
     ch_lineage         // channel: [ val(meta), path(lineage.tsv) | [] ] from LIBRARY_DEDUP; may be empty
-    ch_pfam            // value channel: Pfam-A dir (mandatory for TEtrimmer); unused with --skip_tetrimmer
+    ch_pfam            // value channel: Pfam-A dir (mandatory for TEtrimmer); unused without TEtrimmer
 
     main:
     ch_versions  = Channel.empty()
     ch_manifests = Channel.empty()   // source.tsv of every asset fetched here
 
-    if (params.skip_tetrimmer) {
-        // Ablation (--skip_tetrimmer): no TEtrimmer curation. The deduplicated de novo
-        // library goes straight to re-classification, so the comparison with the
-        // default run isolates what TEtrimmer adds.
+    if (!tetrimmerEnabled(params)) {
+        // By default the gated library goes directly to re-classification.
         ch_curated = ch_library_genome.map { meta, lib, genome -> [ meta, lib ] }
     } else {
         // PFAM is mandatory for TEtrimmer (it orients TEs; curation aborts without it).
@@ -128,7 +131,7 @@ workflow CURATION {
 
         // A curated consensus is one element: when its TE domains point to another
         // class than its label (e.g. a HELIANO "Helitron" with a Gypsy RT), the domain
-        // class is used. Not in the --skip_tetrimmer arm, where chimeras remain. The
+        // class is used. Not in the uncurated arm, where chimeras remain. The
         // user's records (from the lineage) keep their labels.
         if (params.curation_domain_relabel) {
             DOMAIN_RELABEL(ch_curated.join(ch_curated_lineage))
@@ -298,7 +301,7 @@ workflow CURATION {
     else {
         ch_curated.view { meta, lib ->
             "INFO | sample=${meta.id}: re-classification skipped (--skip_reclassification) " +
-            "— keeping curated labels"
+            "— keeping existing labels"
         }
         ch_library = ch_curated
     }

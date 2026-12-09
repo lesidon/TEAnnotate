@@ -133,10 +133,15 @@
                     "description": "URL of Pfam-A.hmm.dat.gz used when --pfam_db is not set.",
                     "fa_icon": "fas fa-link"
                 },
-                "skip_tetrimmer": {
+                "enable_tetrimmer": {
                     "type": "boolean",
                     "default": false,
-                    "description": "Ablation: skip TEtrimmer curation and send the deduplicated de novo library straight to re-classification (its Unknown fraction still goes through the ensemble).",
+                    "description": "Run TEtrimmer curation before ensemble classification.",
+                    "fa_icon": "fas fa-check"
+                },
+                "skip_tetrimmer": {
+                    "type": "boolean",
+                    "description": "Legacy option. When explicitly set, true skips TEtrimmer and false enables it. Takes precedence over enable_tetrimmer.",
                     "fa_icon": "fas fa-forward"
                 },
                 "skip_reclassification": {
@@ -532,7 +537,7 @@
                 "curation_domain_relabel": {
                     "type": "boolean",
                     "default": true,
-                    "description": "After TEtrimmer, give a curated consensus the class of its TE protein domains (TEsorter) when they point to another class than its label, e.g. a HELIANO 'Helitron' carrying a Gypsy reverse transcriptase. Not applied with --skip_tetrimmer, where uncurated chimeric consensi carry domains of only part of their sequence.",
+                    "description": "After TEtrimmer, give a curated consensus the class of its TE protein domains (TEsorter) when they point to another class than its label, e.g. a HELIANO 'Helitron' carrying a Gypsy reverse transcriptase. Applied only when TEtrimmer runs, since uncurated chimeric consensi carry domains of only part of their sequence.",
                     "fa_icon": "fas fa-tag"
                 },
                 "curation_class_aware": {
