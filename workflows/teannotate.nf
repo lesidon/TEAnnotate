@@ -86,7 +86,7 @@ workflow TEANNOTATE {
             ch_ltrdetector = Channel.value(file(params.hite_ltrdetector_dir, type: 'dir', checkIfExists: true))
         } else {
             HITE_LTRDETECTOR()
-            ch_ltrdetector = HITE_LTRDETECTOR.out.dir.first()
+            ch_ltrdetector = HITE_LTRDETECTOR.out.dir
             ch_versions    = ch_versions.mix(HITE_LTRDETECTOR.out.versions)
             ch_manifests   = ch_manifests.mix(HITE_LTRDETECTOR.out.manifest)
         }
@@ -96,7 +96,7 @@ workflow TEANNOTATE {
     DENOVO_TE_ANIMAL(ch_by_organism.animal, ch_ltrdetector)
     ch_versions = ch_versions.mix(DENOVO_TE_ANIMAL.out.versions)
 
-    // Fungus: Earl Grey + HiTE (+ the opt-in Starfish captain report)
+    // Fungus: Earl Grey + HiTE (+ the optional Starfish captain report)
     DENOVO_TE_FUNGUS(ch_by_organism.fungus, ch_ltrdetector)
     ch_versions = ch_versions.mix(DENOVO_TE_FUNGUS.out.versions)
 
@@ -145,7 +145,7 @@ workflow TEANNOTATE {
             ch_pfam = Channel.value(file(params.pfam_db, type: 'dir', checkIfExists: true))
         } else {
             PFAM_FETCH()
-            ch_pfam      = PFAM_FETCH.out.db.first()
+            ch_pfam      = PFAM_FETCH.out.db
             ch_versions  = ch_versions.mix(PFAM_FETCH.out.versions)
             ch_manifests = ch_manifests.mix(PFAM_FETCH.out.manifest)
         }

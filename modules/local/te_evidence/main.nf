@@ -21,7 +21,8 @@ process TE_EVIDENCE {
     label 'process_medium'
 
     input:
-    tuple val(meta), path(library), path(raw), path(genome), path(provenance), path(lineage)
+    // run_reclassify without --dedup supplies the same FASTA in both roles.
+    tuple val(meta), path(library), path(raw, stageAs: 'raw/*'), path(genome), path(provenance), path(lineage)
     path(pfam_db)      // dir with Pfam-A.hmm, or [] to skip the Pfam domain search
 
     output:

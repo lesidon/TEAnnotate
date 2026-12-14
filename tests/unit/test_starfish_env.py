@@ -41,7 +41,7 @@ def start(tmp_path, name, cache, lock_wait=None, **env):
     (d / 'bin' / 'micromamba').write_text(SOLVER)
     (d / 'bin' / 'micromamba').chmod(0o755)
     (d / 'env.yml').write_text('name: starfish\n')
-    script = 'set -ue\nOUT=out; mkdir -p out\n' + env_block(cache, lock_wait) + '\necho READY > out/status.txt\n'
+    script = 'set -ue\nOUT=out; HEADER=captain; mkdir -p out\n' + env_block(cache, lock_wait) + '\necho READY > out/status.txt\n'
     e = {'PATH': f"{d / 'bin'}:/usr/bin:/bin", 'BUILD_LOG': str(tmp_path / 'builds.log'), **env}
     return subprocess.Popen(['bash', '-c', script], cwd=d, env=e)
 
@@ -74,7 +74,8 @@ def test_a_failed_build_is_rebuilt_by_the_waiting_task(tmp_path):
     time.sleep(0.5)                          # a holds the lock first
     b = start(tmp_path, 'b', cache, BUILD_SECONDS='0')
     assert a.wait() == 0 and b.wait() == 0
-    assert status(tmp_path, 'a').startswith('skipped: building the Starfish environment failed')
+    assert status(tmp_path, 'a') == 'skipped: building the Starfish environment failed (env_build.log)\n'
+    assert (tmp_path / 'a/g.starfish_captains.tsv').read_text() == 'captain\n'
     assert status(tmp_path, 'b') == 'READY\n' and builds(tmp_path) == 2
     (env,) = envs(cache)
     assert (env / '.teannotate_ok').exists()

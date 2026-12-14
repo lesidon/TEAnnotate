@@ -60,6 +60,10 @@ Parameters and defaults are defined in `nextflow.config` and `nextflow_schema.js
 - `06_masking/` and `07_visualization/` contain the masked assembly, repeat coordinates and summary plots when enabled.
 - `pipeline_info/` contains software versions and run metadata.
 
+For each fungal sample, `pipeline_info/starfish_summary.tsv` lists the sample ID, status, captain count and reason. Only `ok` has a numeric count, including zero for a completed search with no hits. Other rows show `NA` for the count. A report can be `skipped` (environment or database unavailable), `missing` (no valid task result), `disabled` (`--skip_starfish`) or `stub` (test data). The completion log lists skipped and missing samples. The per-sample `status.txt` remains under `02_denovo_te/starfish/<sample>_starfish/` when a report is produced.
+
+After repairing the Starfish environment, rerun the same command with `-resume`. TEAnnotate checks the environment again and can reuse successful searches. The Starfish entry in `pipeline_info/software_versions.yml` reports the version used, a sorted list if several versions ran, or `not run` if no fungal sample completed the search. Stub runs report `stub`.
+
 ## Test the installation
 
 The test profile uses a small bundled fungal assembly. A stub run checks workflow wiring and may still pull environments or images. It produces placeholders for annotation outputs.
@@ -70,9 +74,10 @@ python3 tests/check_versions.py results_stub/pipeline_info/software_versions.yml
 nextflow run . -profile test,singularity --enable_tetrimmer --outdir results_test
 python3 tests/check_versions.py results_test/pipeline_info/software_versions.yml --expect-tetrimmer on
 python -m pytest tests/unit
+python -m pytest tests/integration
 ```
 
-The full run above includes TEtrimmer and exercises the fungal route on a small input. The smoke checks
+The integration tests require Nextflow and the pipeline's nf-schema plugin. They use local stand-ins for external tools to check Starfish reporting and `-resume`, and run both entry points in stub mode to check shared inputs. The full run above includes TEtrimmer and exercises the fungal route on a small input. The smoke checks
 require Python 3 with PyYAML. To validate the all-route stub, run the workflow
 with the bundled samplesheet and user library, then run the output checker.
 

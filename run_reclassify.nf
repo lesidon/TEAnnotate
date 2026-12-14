@@ -83,7 +83,7 @@ workflow {
             ch_pfam = Channel.value(file(params.pfam_db, type: 'dir', checkIfExists: true))
         } else {
             PFAM_FETCH()
-            ch_pfam      = PFAM_FETCH.out.db.first()
+            ch_pfam      = PFAM_FETCH.out.db
             ch_versions  = ch_versions.mix(PFAM_FETCH.out.versions)
             ch_manifests = ch_manifests.mix(PFAM_FETCH.out.manifest)
         }

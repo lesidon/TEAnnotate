@@ -1,7 +1,8 @@
 include { EARLGREY          } from '../../../modules/local/earlgrey/main'
 include { HITE              } from '../../../modules/local/hite/main'
-include { STARFISH_ANNOTATE } from '../../../modules/local/starfish/main'
+include { STARFISH_PREPARE; STARFISH_ANNOTATE } from '../../../modules/local/starfish/main'
 include { CAT_TE_LIBRARIES  } from '../../../modules/local/cat_te_libraries/main'
+include { STARFISH_REPORT } from './starfish_report'
 
 // De novo TE discovery for fungal genomes. Per-genome consensus libraries from
 // these engines are merged before Stage 2 dedup:
@@ -33,13 +34,21 @@ workflow DENOVO_TE_FUNGUS {
         ch_libraries = ch_libraries.mix(HITE.out.library)
     }
 
-    // Starfish runs by default; with --skip_starfish the process is never
-    // instantiated and its Conda env is never built. Its outputs are only published
-    // (report), never mixed into ch_libraries.
+    // Keep reports independent of the library, including on ignored failures.
+    ch_reports = Channel.empty()
     if (!params.skip_starfish) {
-        STARFISH_ANNOTATE(ch_genome)
-        ch_versions = ch_versions.mix(STARFISH_ANNOTATE.out.versions.first())
+        STARFISH_PREPARE(ch_genome.map { meta, fasta -> meta })
+        ch_ready = STARFISH_PREPARE.out.ready.map { meta, ready ->
+            def (prefix, profile, version) = ready.text.trim().split('\t')
+            [meta, prefix, profile, version]
+        }
+        STARFISH_ANNOTATE(ch_genome.join(ch_ready, by: 0))
+        ch_reports = STARFISH_ANNOTATE.out.report.mix(
+            STARFISH_PREPARE.out.skipped.map { meta, dir, table -> [meta, dir, null] }
+        )
     }
+    STARFISH_REPORT(ch_genome.map { meta, fasta -> meta.id }, ch_reports)
+    ch_versions = ch_versions.mix(STARFISH_REPORT.out.versions)
 
     // Collect all per-sample libraries [meta, lib] into [meta, [libs]] for merging.
     // Earl Grey is always present; HiTE contributes when active.

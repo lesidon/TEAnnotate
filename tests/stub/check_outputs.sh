@@ -26,7 +26,8 @@ for f in software_versions.yml asset_manifest.tsv; do
 done
 
 if [[ -s "$OUT/pipeline_info/software_versions.yml" ]]; then
-    "${TEANNOTATE_TEST_PYTHON:-python3}" "$(dirname "$0")/../check_versions.py" "$OUT/pipeline_info/software_versions.yml" || fail=1
+    "${TEANNOTATE_TEST_PYTHON:-python3}" "$(dirname "$0")/../check_versions.py" \
+        "$OUT/pipeline_info/software_versions.yml" --stub-samplesheet "$SHEET" || fail=1
 fi
 
 while IFS= read -r m; do

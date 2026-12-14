@@ -19,36 +19,39 @@
 // given with --starfish_env. A Conda env declared to Nextflow would abort the whole
 // run when it cannot be built; here a failed build only skips this report. The YR
 // database ships inside the env at <env>/db.
-process STARFISH_ANNOTATE {
+def captainHeader() {
+    return 'captain\tcontig\tstart\tend\tstrand\tmetaeuk_score\tbest_reference_captain\tneighbourhood'
+}
+
+// An unavailable environment is a transient result. Recheck it on every run,
+// but pass stable values to the expensive, cacheable annotation task.
+process STARFISH_PREPARE {
     tag "$meta.id"
-    label 'process_low'
+    label 'process_single'
     label 'error_ignore'
+    cache false
 
     input:
-    tuple val(meta), path(fasta)
+    val meta
 
     output:
-    tuple val(meta), path("${meta.id}.starfish_captains.tsv"), emit: captains
-    path "${meta.id}_starfish/"                              , emit: output_dir
-    path 'versions.yml'                                      , emit: versions
+    tuple val(meta), path('ready.tsv'), optional: true, emit: ready
+    tuple val(meta), path("${meta.id}_starfish"), path("${meta.id}.starfish_captains.tsv"), optional: true, emit: skipped
 
     script:
-    // genome code without the separator (and anything else Starfish could split on)
-    def ome        = meta.id.replaceAll(/[^A-Za-z0-9]/, '') ?: 'genome'
     def env_yml    = "${projectDir}/assets/environments/starfish.yml"
     def cache_root = params.conda_cachedir ?: "${workflow.workDir}/conda"
     """
     OUT="${meta.id}_starfish"
-    mkdir -p "\${OUT}" geneFinder elementFinder blastdb
-    printf 'captain\\tcontig\\tstart\\tend\\tstrand\\tmetaeuk_score\\tbest_reference_captain\\tneighbourhood\\n' \\
-        > ${meta.id}.starfish_captains.tsv
-    printf '"%s":\\n    starfish: "not run"\\n' "${task.process}" > versions.yml
+    HEADER='${captainHeader()}'
     # tests/unit/test_starfish_env.py runs the lines between the starfish-env markers
     # starfish-env-begin
     # status.txt tells a skipped report ("skipped: <reason>") from a run that found no
     # captains ("ok: 0 captains"); both leave an empty captain table
     skip_report() {
         echo "WARN [${meta.id}]: \$1; Starship report skipped, the run continues" >&2
+        mkdir -p "\${OUT}"
+        printf '%s\\n' "\$HEADER" > ${meta.id}.starfish_captains.tsv
         echo "skipped: \$1" > "\${OUT}/status.txt"
         exit 0
     }
@@ -102,7 +105,6 @@ process STARFISH_ANNOTATE {
         fi
     fi
     # starfish-env-end
-    export PATH="\${SF_ENV}/bin:\${PATH}" CONDA_PREFIX="\${SF_ENV}"
 
     # ── YR (tyrosine-recombinase) reference DB bundled with starfish ───────────
     DB="\${SF_ENV}/db"
@@ -113,10 +115,36 @@ process STARFISH_ANNOTATE {
     fi
 
     SF_VER=\$(ls "\${SF_ENV}"/conda-meta/starfish-*.json 2>/dev/null | sed -E 's@.*/starfish-([0-9][^-]*)-.*@\\1@' | head -1 || true)
-    cat <<-END_VERSIONS > versions.yml
-    "${task.process}":
-        starfish: \${SF_VER:-unknown}
-    END_VERSIONS
+    printf '%s\\t%s\\t%s\\n' "\$SF_ENV" "\$HMM" "\${SF_VER:-unknown}" > ready.tsv
+    """
+
+    stub:
+    """
+    printf 'stub\\tstub\\tstub\\n' > ready.tsv
+    """
+}
+
+process STARFISH_ANNOTATE {
+    tag "$meta.id"
+    label 'process_low'
+    label 'error_ignore'
+
+    input:
+    tuple val(meta), path(fasta), val(prefix), val(profile), val(version)
+
+    output:
+    tuple val(meta), path("${meta.id}.starfish_captains.tsv"), emit: captains
+    tuple val(meta), path("${meta.id}_starfish"), val(version), emit: report
+
+    script:
+    def ome = meta.id.replaceAll(/[^A-Za-z0-9]/, '') ?: 'genome'
+    """
+    OUT="${meta.id}_starfish"
+    mkdir -p "\${OUT}" geneFinder elementFinder blastdb
+    printf '%s\\n' '${captainHeader()}' > ${meta.id}.starfish_captains.tsv
+    export PATH="${prefix}/bin:\${PATH}" CONDA_PREFIX="${prefix}"
+    REFS="${prefix}/db/YRsuperfamRefs.faa"
+    HMM="${profile}"
 
     # ── Contigs renamed <code>_<n> (map kept for the report) ──────────────────
     zcat -f ${fasta} | awk -v o="${ome}" '
@@ -179,11 +207,7 @@ process STARFISH_ANNOTATE {
     stub:
     """
     mkdir -p "${meta.id}_starfish"
-    printf 'captain\\tcontig\\tstart\\tend\\tstrand\\tmetaeuk_score\\tbest_reference_captain\\tneighbourhood\\n' \\
-        > ${meta.id}.starfish_captains.tsv
-    cat <<-END_VERSIONS > versions.yml
-    "${task.process}":
-        starfish: "stub"
-    END_VERSIONS
+    echo stub > "${meta.id}_starfish/status.txt"
+    printf '%s\\n' '${captainHeader()}' > ${meta.id}.starfish_captains.tsv
     """
 }
