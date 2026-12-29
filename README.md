@@ -99,23 +99,7 @@ For expected test outputs, see [the test dataset notes](tests/test_data/README.m
 ### Tested setup
 
 The `test,singularity` smoke test was run on Linux with Nextflow 24.10.6,
-Java 11, and Apptainer 1.2.5. See [Troubleshooting](#troubleshooting) for the
-Zhores setup used to complete the test with fresh caches.
-
-## Troubleshooting
-
-### Zhores fresh-cache test
-
-Apptainer 1.2.5 returned HTTP 403 while pulling the Terrier image from GitHub
-Container Registry. The test passed after the public Terrier, CREATE, and
-NeuralTE images were downloaded from the registry and verified against their
-published SHA-256 checksums. Place the verified images in the cache selected
-by `--singularity_cache_dir` using the filenames shown in
-[the container prefetch script](bin/prepull_containers.sh).
-
-Use node-local scratch for `APPTAINER_TMPDIR` and set `PYTHONNOUSERSITE=1`
-before launching Nextflow. The test used micromamba 2.3.3 with
-`conda.useMicromamba = true` in its Nextflow site configuration.
+Java 11, and Apptainer 1.2.5.
 
 ## Citation
 
