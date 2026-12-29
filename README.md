@@ -121,6 +121,8 @@ before launching Nextflow. The test used micromamba 2.3.3 with
 
 If you use TEAnnotate in your research, please cite our preprint.
 
+**Please also cite the original publications for the tools you used in your analysis.** Check `pipeline_info/software_versions.yml` in your results directory to identify the tools and versions used in your run.
+
 > Sidorov, L. A. and Khrameeva, E. E. (2026). [TEAnnotate: a standardized workflow for automated discovery, curation, and classification of eukaryotic transposable elements](https://www.biorxiv.org/content/10.64898/2026.12.22.772838v1). *bioRxiv*, version 1. [https://doi.org/10.64898/2026.12.22.772838](https://doi.org/10.64898/2026.12.22.772838)
 
 ~~~bibtex
