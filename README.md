@@ -2,6 +2,8 @@
 
 TEAnnotate is a Nextflow workflow for annotating transposable elements (TEs) in animal, plant and fungal genome assemblies. It builds a consensus library, records the evidence and provenance for each consensus, and uses the library to produce a soft-masked assembly and repeat annotations.
 
+[Cite TEAnnotate](#citation)
+
 ## Workflow
 
 [![TEAnnotate workflow from input validation through lineage-specific discovery, library construction, classification, and masking](docs/figures/fig1_pipeline.png)](docs/figures/fig1_pipeline.pdf)
@@ -114,6 +116,24 @@ by `--singularity_cache_dir` using the filenames shown in
 Use node-local scratch for `APPTAINER_TMPDIR` and set `PYTHONNOUSERSITE=1`
 before launching Nextflow. The test used micromamba 2.3.3 with
 `conda.useMicromamba = true` in its Nextflow site configuration.
+
+## Citation
+
+If you use TEAnnotate in your research, please cite our preprint.
+
+> Sidorov, L. A. and Khrameeva, E. E. (2026). [TEAnnotate: a standardized workflow for automated discovery, curation, and classification of eukaryotic transposable elements](https://www.biorxiv.org/content/10.64898/2026.12.22.772838v1). *bioRxiv*, version 1. [https://doi.org/10.64898/2026.12.22.772838](https://doi.org/10.64898/2026.12.22.772838)
+
+~~~bibtex
+@article{sidorov2026teannotate,
+  author  = {Sidorov, Leonid A. and Khrameeva, Ekaterina E.},
+  title   = {{TEAnnotate}: a standardized workflow for automated discovery, curation, and classification of eukaryotic transposable elements},
+  journal = {bioRxiv},
+  year    = {2026},
+  doi     = {10.64898/2026.12.22.772838},
+  url     = {https://www.biorxiv.org/content/10.64898/2026.12.22.772838v1},
+  note    = {Preprint, version 1}
+}
+~~~
 
 ## License and benchmark reproducibility
 
